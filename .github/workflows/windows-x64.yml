@@ -7,6 +7,14 @@ on:
         required: true
         default: 'develop'
         type: string
+      runner_os:
+        description: 'Runner OS to use'
+        required: false
+        default: 'windows-2022'
+        type: choice
+        options:
+          - windows-2022
+          - windows-latest
 
 permissions:
   contents: write
@@ -29,10 +37,10 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - os: windows-2022
+          - os: ${{ inputs.runner_os || 'windows-2022' }}
             name: "Windows - msvc"
             toolset: "msvc"
-          - os: windows-2022
+          - os: ${{ inputs.runner_os || 'windows-2022' }}
             name: "Windows - clang"
             toolset: "clang"
 
