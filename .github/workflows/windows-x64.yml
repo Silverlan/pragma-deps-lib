@@ -52,6 +52,18 @@ jobs:
         env:
             INPUT_CUDA_VERSION: "12.5.0"
 
+      # This fixes a "The input line is too long." build error when building lua-debug on a runner
+      - name: Clean up PATH
+        shell: pwsh
+        run: |
+          $paths = $env:PATH -split ';'
+          
+          # Filter out stuff we don't need
+          $filtered = $paths | Where-Object { $_ -notmatch 'Strawberry|Haskell|Java|Node|Ruby|PHP|Rust|Go|PostgreSQL|MySQL|Android' }
+          
+          $newPath = $filtered -join ';'
+          echo "PATH=$newPath" >> $env:GITHUB_ENV
+
       - name: Build Pragma
         uses: Silverlan/pragma/github_actions/build@develop
         id: build-pragma
