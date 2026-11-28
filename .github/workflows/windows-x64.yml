@@ -65,12 +65,13 @@ jobs:
         shell: pwsh
         run: |
           $paths = $env:PATH -split ';'
-          
-          # Filter out stuff we don't need
-          $filtered = $paths | Where-Object { $_ -notmatch 'Strawberry|Haskell|Java|Node|Ruby|PHP|Rust|Go|PostgreSQL|MySQL|Android' }
-          
-          $newPath = $filtered -join ';'
-          echo "PATH=$newPath" >> $env:GITHUB_ENV
+      
+          $removed  = $paths | Where-Object { $_ -notmatch 'cargo|rustup' -and $_ -match 'Strawberry|Haskell|Java|Node|Ruby|PHP|\\Go\\|PostgreSQL|MySQL|Android' }
+          $filtered = $paths | Where-Object { $_ -match 'cargo|rustup' -or $_ -notmatch 'Strawberry|Haskell|Java|Node|Ruby|PHP|\\Go\\|PostgreSQL|MySQL|Android' }
+      
+          Write-Host "Removed from PATH:`n$($removed -join "`n")"
+      
+          echo "PATH=$($filtered -join ';')" >> $env:GITHUB_ENV
 
       - name: Build Pragma
         uses: Silverlan/pragma/github_actions/build@develop
