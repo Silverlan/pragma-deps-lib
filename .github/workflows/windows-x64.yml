@@ -73,6 +73,17 @@ jobs:
       
           echo "PATH=$($filtered -join ';')" >> $env:GITHUB_ENV
 
+      # Clang22+ is required for building Servo with VS26
+      - name: Install LLVM 22
+        shell: pwsh
+        run: |
+          $v = "22.1.5"
+          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$v/LLVM-$v-win64.exe" -OutFile llvm.exe
+          Start-Process .\llvm.exe -ArgumentList "/S", "/D=C:\LLVM22" -Wait
+          & C:\LLVM22\bin\clang-cl.exe --version
+          "C:\LLVM22\bin" | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          "LIBCLANG_PATH=C:\LLVM22\bin" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build Pragma
         uses: Silverlan/pragma/github_actions/build@develop
         id: build-pragma
