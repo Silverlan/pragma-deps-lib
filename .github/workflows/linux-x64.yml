@@ -58,6 +58,17 @@ jobs:
           method: 'network'
           sub-packages: '["nvcc"]'
 
+      - name: Checkout OptiX headers
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/optix-dev
+          ref: v8.0.0
+          path: optix-dev
+
+      - name: Set OPTIX_ROOT_DIR
+        shell: bash
+        run: echo "OPTIX_ROOT_DIR=$GITHUB_WORKSPACE/optix-dev" >> "$GITHUB_ENV"
+
       - name: Build Pragma
         uses: Silverlan/pragma/github_actions/build@develop
         id: build-pragma
@@ -115,3 +126,50 @@ jobs:
           tag: "${{ steps.get_date.outputs.date }}"
           token: ${{ secrets.GITHUB_TOKEN }}
           files: "lib-linux-x64-${{ matrix.config.toolset }}.tar.gz"
+
+      - name: Generate Artifact File Lists
+        if: failure()
+        shell: bash
+        env:
+          BUILD_DIR: ${{ steps.build-pragma.outputs.build-dir }}
+          DEPS_DIR: ${{ steps.build-pragma.outputs.deps-dir }}
+          INSTALL_DIR: ${{ steps.build-pragma.outputs.install-dir }}
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            # Install tree command
+            choco install tree -y
+          else
+            sudo apt-get install -y tree
+          fi
+
+          curDir=$(pwd)
+          mkdir -p artifacts
+
+          list_dir() {
+            local dir="$1" out="$2"
+            if [ -n "$dir" ] && [ -d "$dir" ]; then
+              if [[ "$RUNNER_OS" == "Windows" ]]; then
+                (cd "$dir" && tree --dirsfirst > "$curDir/$out") || true
+              else
+                (cd "$dir" && sudo tree --dirsfirst > "$curDir/$out") || true
+              fi
+            fi
+          }
+
+          list_dir "$BUILD_DIR" files_pragma_build.txt
+          list_dir "$DEPS_DIR" files_pragma_deps.txt
+          list_dir "$INSTALL_DIR" files_pragma_install.txt
+
+          for f in "$BUILD_DIR/CMakeCache.txt" "$BUILD_DIR/compile_commands.json" files_pragma_*.txt; do
+            if [ -f "$f" ]; then
+              cp -u "$f" artifacts/
+            fi
+          done
+
+      - name: Upload Artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Artifacts
+          overwrite: true
+          path: "artifacts"
